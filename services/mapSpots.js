@@ -133,6 +133,7 @@ function toMapSpot(ref, details) {
     key: spotKey(ref), ref: { k: 'x', id: ref.id, ...(owner ? { owner } : {}), name: details?.name ?? ref.name },
     name: details?.name ?? ref.name, address,
     description: [details?.description, details?.tips].filter(Boolean).join(' '),
+    ...(details?.categoryLabel ? { searchTags: [details.categoryLabel] } : {}),
     category: SPOT_CATEGORIES.includes(details?.category) ? details.category : OTHER,
     locality: typeof address === 'string' && address.includes(',') ? address.slice(address.lastIndexOf(',') + 1).trim() : '',
     latitude: hasPin(place) ? place.lat : undefined,

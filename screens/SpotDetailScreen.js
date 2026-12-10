@@ -142,7 +142,7 @@ function CustomSpotDetails({ given, navigation, sourceListId }) {
   return (
     <SpotPage navigation={navigation} sourceListId={sourceListId} reference={ref} status={status} retry={retry}
       name={spot.name} address={address} directionsAddress={details?.address} latitude={latitude} longitude={longitude}
-      category={details?.category} distance={distance} visibility={visibility}
+      category={details?.categoryLabel || details?.category} distance={distance} visibility={visibility}
       creator={details && (mine ? 'Added by you' : details.ownerUsername && `Added by ${details.ownerUsername}`)}
       photos={details?.photos} onAddPhotos={mine && details && (details.photos?.length ?? 0) < SPOT_LIMITS.photos ? edit : undefined}
       onMenu={(mine && details) || (!mine && status !== 'loading') ? openMenu : undefined}

@@ -30,6 +30,7 @@ test('spot form: a name and a place are required; the rest is optional but has l
   assert.equal(S.spotProblem({ ...base, pin: null }), 'Move the map so the pin sits on your spot.');
   assert.equal(S.spotProblem({ name: 'Steps', mode: 'address', address: '  ' }), 'Type an address, or drop a pin instead.');
   assert.equal(S.spotProblem({ ...base, description: 'x'.repeat(501) }), 'Descriptions can be up to 500 characters.');
+  assert.equal(S.spotProblem({ ...base, categoryLabel: 'x'.repeat(61) }), 'Spot labels can be up to 60 characters.');
   assert.equal(S.spotProblem({ ...base, tips: 'x'.repeat(301) }), 'Tips can be up to 300 characters.');
   assert.equal(S.spotProblem({ ...base, cost: 'x'.repeat(61) }), 'Cost can be up to 60 characters.');
   assert.equal(S.spotProblem({ ...base, hours: 'x'.repeat(121) }), 'Hours can be up to 120 characters.');
@@ -69,9 +70,9 @@ test('references: my spot carries its place; someone else\'s is linked by ID and
   assert.deepEqual([shown.ownerUsername, shown.updatedAt], ['audit', 5]);
 });
 
-test('spot search matches name, place, category, description and seasons', () => {
-  const spot = record({ address: '1 Beach Ave, West Vancouver', category: 'Beaches', description: 'Tide pools at low tide', seasons: ['summer'] });
-  for (const query of ['', 'sunset', 'west vancouver', 'BEACHES', 'tide pools', 'summer', 'hidden summer']) assert.ok(S.matchesSpot(spot, query), query);
+test('spot search matches name, place, category, label, description and seasons', () => {
+  const spot = record({ address: '1 Beach Ave, West Vancouver', category: 'Beaches', categoryLabel: 'Shore walk', description: 'Tide pools at low tide', seasons: ['summer'] });
+  for (const query of ['', 'sunset', 'west vancouver', 'BEACHES', 'shore walk', 'tide pools', 'summer', 'hidden summer']) assert.ok(S.matchesSpot(spot, query), query);
   for (const query of ['winter', 'cafe', 'sunset cafe']) assert.equal(S.matchesSpot(spot, query), false, query);
 });
 
@@ -199,13 +200,20 @@ test('editor from Saved: name and pin are enough; details are kept; the spot lan
   assert.ok(screen.texts().includes('Give the spot a name.'));
   assert.deepEqual(spotIds(h), []);
 
-  const inputs = () => screen.all('TextInput');
-  await act(async () => inputs()[0].props.onChangeText('Hidden Sunset Viewpoint'));
+  const input = label => screen.all('TextInput').find(field => field.props.accessibilityLabel === label);
+  await act(async () => input('Spot name').props.onChangeText('Hidden Sunset Viewpoint'));
   await act(async () => screen.renderer.root.findByType('MapView').props.onRegionChangeComplete({ latitude: 49.2865, longitude: -123.112 }, { isGesture: true }));
   await screen.press('Beaches');
-  await act(async () => inputs()[1].props.onChangeText('Best right before sunset.'));
+  await act(async () => {
+    input('Cuisine or activity').props.onChangeText('  Shore  walk ');
+    input('Description').props.onChangeText('Best right before sunset.');
+  });
   await screen.press('More details');
-  await act(async () => { inputs()[2].props.onChangeText('Bring a jacket.'); inputs()[3].props.onChangeText('Free'); inputs()[4].props.onChangeText('Always open'); });
+  await act(async () => {
+    input('Tips').props.onChangeText('Bring a jacket.');
+    input('Cost').props.onChangeText('Free');
+    input('Hours').props.onChangeText('Always open');
+  });
   await screen.press('Summer');
   await screen.press('Fall');
   await screen.press('Save spot');
@@ -215,11 +223,14 @@ test('editor from Saved: name and pin are enough; details are kept; the spot lan
   const spot = h.documents.get(key);
   assert.deepEqual({ ...spot, createdAt: 0, updatedAt: 0 }, {
     ownerUid: 'audit', name: 'Hidden Sunset Viewpoint', lat: 49.2865, lng: -123.112, category: 'Beaches',
-    description: 'Best right before sunset.', tips: 'Bring a jacket.', cost: 'Free', hours: 'Always open', seasons: ['fall', 'summer'],
+    categoryLabel: 'Shore walk', description: 'Best right before sunset.', tips: 'Bring a jacket.', cost: 'Free',
+    hours: 'Always open', seasons: ['fall', 'summer'],
     photos: [], publicListIds: [], createdAt: 0, updatedAt: 0,
   });
   const id = key.slice('spots/'.length);
   assert.deepEqual(h.documents.get('favourites/audit')[`x:${id}`].name, 'Hidden Sunset Viewpoint');
+  const detail = await mount(h, 'screens/SpotDetailScreen.js', { params: { spot: S.toRef(id, spot) } });
+  assert.ok(detail.texts().includes('Shore walk'));
   assert.ok(h.calls.some(([name]) => name === 'goBack'));
   assert.deepEqual(screen.snackbar(), ['Saved Hidden Sunset Viewpoint']);
 });
@@ -250,7 +261,7 @@ test('editor: editing refreshes the spot wherever it is, and a cleared detail go
   const h = createHarness({ documents: {
     'users/audit': { username: 'audit', top4: { vancouver: { picks: [sunset, farm], public: false } } },
     'favourites/audit': { listsMigratedAt: 1, 'x:audit_sunset': { isFavourite: true, owner: 'audit', name: 'Hidden Sunset Viewpoint', savedAt: 1 } },
-    'spots/audit_sunset': record({ description: 'Old words', tips: 'Bring a jacket.' }),
+    'spots/audit_sunset': record({ categoryLabel: 'Lookout', description: 'Old words', tips: 'Bring a jacket.' }),
     'lists/a': listDoc('Golden Hour', [farm, sunset]),
     'lists/b': listDoc('Weekend', [sunset]),
     'lists/c': listDoc('Untouched', [maan]),
@@ -260,11 +271,18 @@ test('editor: editing refreshes the spot wherever it is, and a cleared detail go
   assert.equal(screen.all('TextInput')[0].props.value, 'Hidden Sunset Viewpoint');
   assert.ok(screen.texts().includes('Edit spot') && screen.texts().includes('Tips'), 'details that were filled in start open');
   const before = JSON.stringify(h.documents.get('lists/c'));
-  await act(async () => { screen.all('TextInput')[0].props.onChangeText('Sunset Lookout'); screen.all('TextInput')[1].props.onChangeText(''); });
+  const input = label => screen.all('TextInput').find(field => field.props.accessibilityLabel === label);
+  assert.equal(input('Cuisine or activity').props.value, 'Lookout');
+  await act(async () => {
+    input('Spot name').props.onChangeText('Sunset Lookout');
+    input('Cuisine or activity').props.onChangeText('');
+    input('Description').props.onChangeText('');
+  });
   await screen.press('Save changes');
 
   const spot = h.documents.get('spots/audit_sunset');
   assert.deepEqual([spot.name, 'description' in spot, spot.tips, spot.createdAt], ['Sunset Lookout', false, 'Bring a jacket.', 1]);
+  assert.equal('categoryLabel' in spot, false);
   for (const listId of ['a', 'b']) {
     assert.ok(h.documents.get(`lists/${listId}`).items.some(item => item.spot.id === 'audit_sunset' && item.spot.name === 'Sunset Lookout'), listId);
   }

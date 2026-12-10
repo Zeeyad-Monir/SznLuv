@@ -60,7 +60,7 @@ export default function useSavedLibrary() {
     return {
       key: `x:${customRefs[index].id}`, kind: 'spot', own: true, name: shown.name, meta: shown.meta, locality: shown.locality,
       savedAt: customRefs[index].savedAt, saved: !!favourites[`x:${customRefs[index].id}`]?.isFavourite,
-      spot: shown, ref, thumbnail: details?.photos?.[0],
+      spot: shown, ref, categoryLabel: details?.categoryLabel, thumbnail: details?.photos?.[0],
     };
   });
 

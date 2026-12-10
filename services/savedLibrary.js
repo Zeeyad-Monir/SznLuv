@@ -35,11 +35,11 @@ const COMPARE = {
   season: (a, b) => seasonRank(a) - seasonRank(b) || byName(a, b),
 };
 
-// Every word typed must appear in the name, where it is, or its season.
+// Every word typed must appear in the name, place, label, or season.
 function matchesQuery(item, query) {
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (!words.length) return true;
-  const haystack = fold([item.name, item.meta, item.locality, item.season].filter(Boolean).join(' '));
+  const haystack = fold([item.name, item.meta, item.locality, item.categoryLabel, item.season].filter(Boolean).join(' '));
   return words.every(word => haystack.includes(word));
 }
 

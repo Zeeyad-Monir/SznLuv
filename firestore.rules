@@ -178,6 +178,7 @@ service cloud.firestore {
 
     function validSpotFields(data) {
       return data.name is string && data.name.size() > 0 && data.name.size() <= 60
+        && (!('categoryLabel' in data) || shortText(data.categoryLabel, 60))
         && (!('description' in data) || shortText(data.description, 500))
         && (!('tips' in data) || shortText(data.tips, 300))
         && (!('cost' in data) || shortText(data.cost, 60))

@@ -174,7 +174,7 @@ test('map: when a spot is referenced twice, the reference that knows the place i
 // ---------------------------------------------------------------- Search and filters over saved spots
 
 test('map search: uses the app’s own search, hidden tags included, over saved spots only', () => {
-  const saved = [farm, maan, hatchery, mine].map(ref => toMapSpot(ref));
+  const saved = [...[farm, maan, hatchery].map(ref => toMapSpot(ref)), toMapSpot(mine, { categoryLabel: 'Sunset walk' })];
   const sections = mapSections(saved);
   assert.deepEqual(sections.map(section => section.title), ['Pumpkin Patches & Harvest Farms', 'Salmon & Wildlife', 'Other']);
   const index = createSpotIndex(sections, { rankSearch: true, alphabetical: false });
@@ -183,6 +183,7 @@ test('map search: uses the app’s own search, hidden tags included, over saved 
   assert.deepEqual(names('salmon'), ['Tynehead Hatchery']);
   assert.deepEqual(names('langley'), ['Aldor Family Farm']);
   assert.deepEqual(names('waterfront'), ['Waterfront steps']);
+  assert.deepEqual(names('sunset walk'), ['Waterfront steps']);
   assert.deepEqual(names('Ice skating'), [], 'a spot that is not saved is not found');
   assert.deepEqual(names('', { ...DEFAULT_FILTERS, categories: ['Salmon & Wildlife'] }), ['Tynehead Hatchery']);
 

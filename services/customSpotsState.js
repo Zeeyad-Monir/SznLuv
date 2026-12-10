@@ -14,7 +14,7 @@
 const { catalogueSpots, spotKey, locality } = require('./catalogue');
 const { distanceKm } = require('./spotDiscovery');
 
-const SPOT_LIMITS = { name: 60, description: 500, tips: 300, cost: 60, hours: 120, photos: 3 };
+const SPOT_LIMITS = { name: 60, categoryLabel: 60, description: 500, tips: 300, cost: 60, hours: 120, photos: 3 };
 
 // Keep categories people could save on custom spots before the Winter catalogue was curated.
 const SPOT_CATEGORIES = [
@@ -46,14 +46,17 @@ const needsPinMessage = lookup => `This spot is in a public list, so it needs a 
 
 // Why the form can't be saved yet, or null when it can. `needsPin`: the spot is in a public list, so a
 // typed address only counts once a lookup has matched it (which gives it a pin).
-function spotProblem({ name, mode, address, pin, description, tips, cost, hours, photos, needsPin = false, lookup = false }) {
+function spotProblem({ name, mode, address, pin, categoryLabel, description, tips, cost, hours, photos, needsPin = false, lookup = false }) {
   const cleanName = clean(name);
   if (!cleanName) return 'Give the spot a name.';
   if (cleanName.length > SPOT_LIMITS.name) return `Names can be up to ${SPOT_LIMITS.name} characters.`;
   if (mode === 'pin' && !pin) return 'Move the map so the pin sits on your spot.';
   if (mode === 'address' && !clean(address)) return 'Type an address, or drop a pin instead.';
   if (needsPin && mode === 'address' && !pin) return needsPinMessage(lookup);
-  const tooLong = [['description', description, 'Descriptions'], ['tips', tips, 'Tips'], ['cost', cost, 'Cost'], ['hours', hours, 'Hours']]
+  const tooLong = [
+    ['categoryLabel', categoryLabel, 'Spot labels'], ['description', description, 'Descriptions'],
+    ['tips', tips, 'Tips'], ['cost', cost, 'Cost'], ['hours', hours, 'Hours'],
+  ]
     .find(([field, value]) => clean(value).length > SPOT_LIMITS[field]);
   if (tooLong) return `${tooLong[2]} can be up to ${SPOT_LIMITS[tooLong[0]]} characters.`;
   if ((photos?.length ?? 0) > SPOT_LIMITS.photos) return `A spot can have up to ${SPOT_LIMITS.photos} photos.`;
@@ -62,11 +65,15 @@ function spotProblem({ name, mode, address, pin, description, tips, cost, hours,
 
 // The form as it will be stored. Empty optional fields are left out, so an old record and a new one
 // without extras look the same and pages never show an empty section.
-function spotFields({ name, mode, address, pin, label, category, description, tips, cost, hours, seasons }) {
+function spotFields({ name, mode, address, pin, label, category, categoryLabel, description, tips, cost, hours, seasons }) {
   const where = mode === 'pin'
     ? { lat: round(pin.latitude), lng: round(pin.longitude) }
     : { address: clean(label || address), ...(pin ? { lat: round(pin.latitude), lng: round(pin.longitude) } : {}) };
-  const extras = { category: SPOT_CATEGORIES.includes(category) ? category : '', description: clean(description), tips: clean(tips), cost: clean(cost), hours: clean(hours) };
+  const extras = {
+    category: SPOT_CATEGORIES.includes(category) ? category : '',
+    categoryLabel: clean(categoryLabel).replace(/\s+/g, ' '),
+    description: clean(description), tips: clean(tips), cost: clean(cost), hours: clean(hours),
+  };
   const chosenSeasons = SPOT_SEASONS.map(season => season.value).filter(value => (seasons ?? []).includes(value));
   return {
     name: clean(name),
@@ -105,7 +112,7 @@ function matchesSpot(spot, query) {
   const typed = clean(query).toLowerCase();
   if (!typed) return true;
   const seasons = (spot.seasons ?? []).map(value => SPOT_SEASONS.find(season => season.value === value)?.label ?? value);
-  const haystack = [spot.name, spot.address, locality(spot.address), spot.category, spot.description, spot.tips, ...seasons]
+  const haystack = [spot.name, spot.address, locality(spot.address), spot.category, spot.categoryLabel, spot.description, spot.tips, ...seasons]
     .filter(Boolean).join(' ').toLowerCase();
   return typed.split(/\s+/).every(word => haystack.includes(word));
 }

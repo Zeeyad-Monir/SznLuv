@@ -41,7 +41,10 @@ const PLACEHOLDER = '#8A8178';
 // The form as it starts: empty, or the spot being edited.
 function initialForm(spot, typedName = '') {
   if (!spot) {
-    return { name: typedName, mode: 'pin', pin: null, address: '', chosen: null, category: '', description: '', tips: '', cost: '', hours: '', seasons: [] };
+    return {
+      name: typedName, mode: 'pin', pin: null, address: '', chosen: null, category: '', categoryLabel: '',
+      description: '', tips: '', cost: '', hours: '', seasons: [],
+    };
   }
   const pinned = Number.isFinite(spot.lat) && Number.isFinite(spot.lng);
   const point = pinned ? { latitude: spot.lat, longitude: spot.lng } : null;
@@ -52,6 +55,7 @@ function initialForm(spot, typedName = '') {
     address: spot.address ?? '',
     chosen: spot.address && point ? { key: 'saved', label: spot.address, ...point } : null,
     category: spot.category ?? '',
+    categoryLabel: spot.categoryLabel ?? '',
     description: spot.description ?? '',
     tips: spot.tips ?? '',
     cost: spot.cost ?? '',
@@ -306,6 +310,11 @@ export default function OwnSpotScreen({ navigation, route }) {
           <Text style={styles.label}>Category <Text style={styles.optional}>(optional)</Text></Text>
           <Chips options={SPOT_CATEGORIES.map(category => ({ value: category, label: category }))}
             isSelected={value => value === form.category} onPress={value => set('category', form.category === value ? '' : value)} />
+
+          <Text style={styles.label}>Cuisine or activity <Text style={styles.optional}>(optional)</Text></Text>
+          <TextInput style={controls.field} value={form.categoryLabel} onChangeText={value => set('categoryLabel', value)}
+            maxLength={SPOT_LIMITS.categoryLabel} placeholder="Italian deli, art gallery…"
+            placeholderTextColor={PLACEHOLDER} accessibilityLabel="Cuisine or activity" />
 
           <Text style={styles.label}>About it <Text style={styles.optional}>(optional)</Text></Text>
           <TextInput style={[controls.field, styles.multiline]} value={form.description} onChangeText={value => set('description', value)}
